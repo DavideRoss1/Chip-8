@@ -1,0 +1,37 @@
+
+
+Ecco le risposte punto per punto:
+
+**1. Cosa rappresenta ogni valore (es: 0xF0, 0x90, ecc.)?**  
+Ogni cifra esadecimale (0-F) viene "disegnata" su uno schermo 4x5 pixel.  
+Ogni cifra occupa 5 byte: ogni byte rappresenta una riga di 4 pixel (i 4 bit più significativi).  
+Esempio per lo zero (`0`):
+```
+0xF0 = 11110000  // ****
+0x90 = 10010000  // *  *
+0x90 = 10010000  // *  *
+0x90 = 10010000  // *  *
+0xF0 = 11110000  // ****
+```
+Quindi il numero 0 viene visualizzato come un quadrato.
+
+**2. Perché 80?**  
+Ci sono 16 cifre esadecimali (0-9, A-F).  
+Ogni cifra occupa 5 byte: 16 x 5 = 80 byte.
+
+**3. Cosa sono gli esadecimali?**  
+Sono numeri in base 16 (0-9, A-F).  
+Nel CHIP-8, sia gli opcode che i dati (come il fontset) sono spesso scritti in esadecimale per comodità e compattezza.
+
+**4. Come viene caricato in memoria?**  
+Il fontset viene copiato nella memoria del CHIP-8 (di solito a partire dall’indirizzo 0x50) così:
+```c
+for (int i = 0; i < 80; ++i) {
+    cpu->memory[0x50 + i] = chip8_fontset[i];
+}
+```
+Così, quando un programma vuole disegnare una cifra, sa dove trovare la sua "mappa di pixel" in memoria.
+
+**5. A cosa serve il for loop?**  
+Serve a copiare ogni byte del fontset nell’area corretta della memoria del CHIP-8, byte per byte.  
+Senza questo passaggio, i programmi non potrebbero accedere ai dati dei caratteri per disegnarli sullo schermo.
