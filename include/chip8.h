@@ -35,7 +35,7 @@ typedef struct {
 void chip8_init(chip8 *cpu);
 
 //funzione di caricamento delle rom 
-void chip8_load_rom(chip8 *cpu, const char *filename);
+int chip8_load_rom(chip8 *cpu, const char *filename);
 
 //funzione di refresh del chip 
 void chip8_cycle(chip8 *cpu);

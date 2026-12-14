@@ -41,40 +41,36 @@ static const uint8_t chip8_fontset[80] = {
 
 };
 
-// 3 FUNZIONI CHE MI SERVONO PER GESTIRE IL CHIP8
+//funzione di inizializzazione del chip 
+void chip8_init(chip8 *chip8) {
 
-void chip8_init(chip8 *cpu) {
+  //controllo che il puntatore non sia nullo 
+  if(!chip8){
+    return; 
+  }
 
   // Azzeriamo tutti i campi della struct
-  memset(cpu->memory, 0, sizeof(cpu->memory));
-  memset(cpu->V, 0, sizeof(cpu->V));
-  memset(cpu->stack, 0, sizeof(cpu->stack));
-  memset(cpu->display, 0, sizeof(cpu->display));
+  memset(chip8, 0, sizeof(*chip8));
 
-  cpu->sp = 0;
-  cpu->I = 0;
-  cpu->delay_timer = 0;
-  cpu->sound_timer = 0;
+  chip8->pc = 0x200; // il pc ha inzio all'indirizzo 0x200 
 
-  cpu->pc = 0x200; // il pc ha inzio alla locaz di memoria
-
-  // carichiamo il fontset nella memoria ram iniziando dall'indirizzo 0x50 del
-  // chip8
-  for (int i = 0; i < 80; ++i) {
-    cpu->memory[0x50 + i] = chip8_fontset[i];
+  // carichiamo il fontset nella memoria iniziando dall'indirizzo 0x50 
+  for (size_t i = 0; i < 80; ++i) {
+  //controllo che il puntatore non sia nullo {
+    chip8->memory[0x50 + i] = chip8_fontset[i];
   }
+
 }
 
 // la funzione apre il file formato binario, legge e carica il contenuto
 // all'indirizzo di memoria 0x200, che è dove inizia il programma nel chip8,
 // returna 0 se tutto va bene, -1 se c'è un errore nell'apertura del file o
 // nella lettura
-
-void chip8_load_rom(chip8 *cpu, const char *filename) {
+int chip8_load_rom(chip8 *cpu, const char *filename) {
 
   FILE *rom = fopen(filename, "rb");
-  if (!rom) {
-    printf("errore nella lettura della rom!");
+  if (rom==NULL) {
+    printf("errore nella apertura della rom!");
     return -1;
   }
 
@@ -86,8 +82,8 @@ void chip8_load_rom(chip8 *cpu, const char *filename) {
   if (bytes_read > 0) {
     return 0;
 
-  } else
-    return -1;
+  } else return -1;
+    
 
   fclose(rom);
 }
