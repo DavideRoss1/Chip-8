@@ -6,33 +6,38 @@
 typedef struct {
 
   uint8_t memory[4096]; // la memoria nel chip 8 ha 4kb di ram
-  uint8_t V[16];        // 16 registri da 8 bit
-  uint16_t I; // index per puntare alle celle della memoria di 16 bit perche per
-              // puntare alla cella 4000 non bastano 8 bit ma almeno 16
 
-  uint16_t pc; // program counter dice alla cpu quale istruzione leggere
-               // ogni volta che eseguiamo un comando viene aumentato di 2 OGNI
-               // COMANDO E' DI 2 BYTE
+  uint8_t V[16];        // 16 registri da 8 bit V0-VF (per calcoli/cordinate/contatori)
 
-  uint16_t stack[16]; // lo stack per le chiamate a funzione
+  uint16_t I; // index register per puntare alle celle della memoria contenenti dati 
+    //avanza soltanto quando un opcode lo cambia 
 
-  uint8_t sp; // il puntatore dello stack ha inizio all'indirizzo 0x200
 
-  uint8_t delay_timer; // TIMER PER I RITARDI
-  uint8_t sound_timer;
+  uint16_t pc; // program counter registro che punta alla prossima istruzione (opcode) che la cpu deve leggere
+               // a ogni ciclo viene aumentato di 2 byte 
+
+  uint16_t stack[16]; /* array di 16 indirizzi da 16 bit dentro la cpu 
+  serve a salvare l'indirizzo del PC quando il programma entra in una subroutine 
+  essendo separato dalla ram non rischia di venire sovrascritto */
+
+  uint8_t sp; // registro nella CPU che fa semplicemente da indice dell'array stack 
+
+  uint8_t delay_timer; // TIMER PER I suoni  
+  uint8_t sound_timer; //TIMER per i suoni 
 
   uint8_t display[64 * 32]; // SCHERMO MONOCROMATICO (1=acceso, 0= spento)
   uint8_t keypad[16];
 
 } chip8;
 
-/*definiamo 3 funzioni una di
-inizializzazione
-caricamento rom
-cicli del chip*/
 
+//funzione di inizializzazione del chip
 void chip8_init(chip8 *cpu);
+
+//funzione di caricamento delle rom 
 void chip8_load_rom(chip8 *cpu, const char *filename);
+
+//funzione di refresh del chip 
 void chip8_cycle(chip8 *cpu);
 
 #endif
