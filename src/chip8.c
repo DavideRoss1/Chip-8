@@ -68,24 +68,30 @@ void chip8_init(chip8 *chip8) {
 // nella lettura
 int chip8_load_rom(chip8 *cpu, const char *filename) {
 
+  if(!cpu || !filename){
+    return -1; 
+  }
+
   FILE *rom = fopen(filename, "rb");
   if (rom==NULL) {
-    printf("errore nella apertura della rom!");
+    fprintf(stderr, "errore nella apertura della rom!");
     return -1;
   }
 
+  size_t available_space= (sizeof(cpu->memory) - 0x200);
+
   // lettura della rom iniziando da 0x200
-  size_t bytes_read =
-      fread(&cpu->memory[0x200], 1, sizeof(cpu->memory) - 0x200,
-            rom); // in bytes_read è il numero esatto di bytes letti
+  size_t bytes_read = fread(&cpu->memory[0x200], 1, available_space,rom); //numero esatto di bytes letti
 
-  if (bytes_read > 0) {
-    return 0;
-
-  } else return -1;
-    
-
+  // Se c'è ancora almeno un byte da leggere, la ROM supera i 3584 byte disponibili
+    int extra_byte = fgetc(rom);
   fclose(rom);
+
+  if (bytes_read==0 || extra_byte!= EOF ){
+    fprintf(stderr, "errore: rom vuota o troppo grande per la memoria "); 
+    return -1;
+
+  } else return 0;
 }
 
 // la funzione esegue un ciclo intero della cpu chip8

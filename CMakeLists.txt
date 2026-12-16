@@ -47,12 +47,12 @@ target_compile_options(chip8 PRIVATE ${PROJECT_WARNINGS})
 # --- 4. Test con CTest ---
 enable_testing()
 
-add_executable(test_opcodes
-    tests/test_opcodes.c
+add_executable(test_chip8
+    tests/test_chip8.c
 )
-target_link_libraries(test_opcodes PRIVATE
+target_link_libraries(test_chip8 PRIVATE
     chip8_core
 )
-target_compile_options(test_opcodes PRIVATE ${PROJECT_WARNINGS})
+target_compile_options(test_chip8 PRIVATE ${PROJECT_WARNINGS})
 
-add_test(NAME opcodes_test COMMAND test_opcodes)
+add_test(NAME chip8_test COMMAND test_chip8 WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
