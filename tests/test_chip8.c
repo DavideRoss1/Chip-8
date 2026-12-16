@@ -6,7 +6,7 @@
 
 
 
-void test_init(void) {
+static void test_init(void) {
     chip8 cpu; 
 
     memset(&cpu, 0xFF, sizeof(cpu)); 
@@ -28,6 +28,32 @@ void test_init(void) {
     assert(cpu.memory[0x09F] == 0x80); // Ultimo byte del fontset: fine carattere 'F' (159)
 }
 
+static void test_load_rom(void){
+
+    chip8 cpu; 
+    chip8_init(&cpu); 
+
+    const char *valid_file= "tmp_valid_rom.ch8"; 
+    const uint8_t sample_rom[]={0x00,0xE0,0x60,0x0A,0x12,0x00}; 
+
+    FILE *f =fopen(valid_file, "wb");
+
+    asser(f!=NULL); //verifichiamo che l'os abbia concesso apertura 
+
+    assert(fwrite(sample_rom, 1, sizeof(sample_rom), f) == sizeof(sample_rom)); //controllo l'effettiva scrittura di 6 elementi del array 
+    fclose(f); 
+
+
+    assert(chip8_load_rom(&cpu, valid_file) == 0); //esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0//esecuzione della funzione e controllo che restituisca 0
+
+    assert(memcmp(&cpu.memory[0x200], sample_rom, sizeof(sample_rom)) == 0); //controllo dellinserimento se i contennuti sono identici al bit restituisce 0 
+    
+    remove(valid_file); //eliminato il file temp appena creato 
+
+    assert(chip8_load_rom(&cpu, "rom_che_non_esiste.ch8") == -1);//file inesistente 
+
+
+}
 
 
 
@@ -35,7 +61,6 @@ void test_init(void) {
 
 int main(void)
 {
-
     test_init();
     test_load_rom(); 
     printf("Tutti i tests superati \n"); 
