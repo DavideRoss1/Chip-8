@@ -101,8 +101,30 @@ int chip8_load_rom(chip8 *cpu, const char *filename) {
 
 // DECODE: determina quale istruzione
 
-// ExECUTE: esecuzione della istruzione
+// EXECUTE: esecuzione della istruzione
 
 // TIMERS: aggiornamento dei ritardi e dei timer dei suoni
 
-void chip8_cycle(chip8 *cpu) {}
+void chip8_cycle(chip8 *cpu) {
+
+    //per evitare di leggere fuori dall'array se pc dovesse arrivare all'ultimo byte 
+    if(!cpu || cpu->pc >= (uint16_t) (sizeof(cpu->memory)-1)){
+      return; 
+    }
+
+    //fetch: lettura dei 2 byte big endian e avanzamento del PC
+    uint8_t msb=cpu->pc; 
+    uint8_t lsb=cpu->pc+1; 
+
+    //ricostruzione del opcode con shift e or 
+    uint16_t opcode= (uint16_t)(((uint16_t) msb >> 8) | (uint16_t) (lsb)); 
+    cpu->pc +=2; 
+
+
+
+//
+}
+
+
+
+
