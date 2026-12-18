@@ -122,8 +122,26 @@ void chip8_cycle(chip8 *cpu) {
 
 
 
-//
+    //decode: estrazione dei campi opcode 
+
+    uint16_t nnn = opcode & 0x0FFF; //indirizzo della RAM (12 bit)
+
+    uint8_t nn   = (uint8_t)(opcode & 0x00FF); //valore numerico 1 byte 
+
+    uint8_t n    = (uint8_t)(opcode & 0x000F);
+
+    uint8_t x    = (uint8_t)((opcode & 0x0F00) >> 8);
+
+    uint8_t y    = (uint8_t)((opcode & 0x00F0) >> 4);
+
+    (void)n;
+    (void)y;
+    
+
+
+
 }
+
 
 
 
