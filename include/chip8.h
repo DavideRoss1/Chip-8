@@ -7,7 +7,7 @@ typedef struct {
 
   uint8_t memory[4096]; // la memoria nel chip 8 ha 4kb di ram
 
-  uint8_t V[16];        // 16 registri da 8 bit V0-VF (per calcoli/cordinate/contatori)
+  uint8_t V[16];        // 16 registri da 8 bit V0-VF (per calcoli/coordinate/contatori)
 
   uint16_t I; // index register per puntare alle celle della memoria contenenti dati 
     //avanza soltanto quando un opcode lo cambia 
@@ -22,7 +22,7 @@ typedef struct {
 
   uint8_t sp; // registro nella CPU che fa semplicemente da indice dell'array stack 
 
-  uint8_t delay_timer; // TIMER PER I suoni  
+  uint8_t delay_timer; // TIMER di ritardo
   uint8_t sound_timer; //TIMER per i suoni 
 
   uint8_t display[64 * 32]; // SCHERMO MONOCROMATICO (1=acceso, 0= spento)
@@ -37,7 +37,7 @@ void chip8_init(chip8 *cpu);
 //funzione di caricamento delle rom 
 int chip8_load_rom(chip8 *cpu, const char *filename);
 
-//funzione di refresh del chip 
+//esegue un singolo ciclo della cpu
 void chip8_cycle(chip8 *cpu);
 
 #endif

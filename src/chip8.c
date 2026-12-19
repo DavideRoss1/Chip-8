@@ -113,11 +113,11 @@ void chip8_cycle(chip8 *cpu) {
     }
 
     //fetch: lettura dei 2 byte big endian e avanzamento del PC
-    uint8_t msb=cpu->pc; 
-    uint8_t lsb=cpu->pc+1; 
+    uint8_t msb=cpu->memory[pc]; 
+    uint8_t lsb=cpu->memory[pc+1]; 
 
     //ricostruzione del opcode con shift e or 
-    uint16_t opcode= (uint16_t)(((uint16_t) msb >> 8) | (uint16_t) (lsb)); 
+    uint16_t opcode= (uint16_t)(((uint16_t) msb << 8) | (uint16_t) (lsb)); 
     cpu->pc +=2; 
 
 
@@ -128,19 +128,98 @@ void chip8_cycle(chip8 *cpu) {
 
     uint8_t nn   = (uint8_t)(opcode & 0x00FF); //valore numerico 1 byte 
 
-    uint8_t n    = (uint8_t)(opcode & 0x000F);
+    uint8_t n    = (uint8_t)(opcode & 0x000F); //nibble, numero a 4 bit 
 
-    uint8_t x    = (uint8_t)((opcode & 0x0F00) >> 8);
+    uint8_t x    = (uint8_t)((opcode & 0x0F00) >> 8); //indice del primo registro 
 
-    uint8_t y    = (uint8_t)((opcode & 0x00F0) >> 4);
-
-    (void)n;
-    (void)y;
-    
+    uint8_t y    = (uint8_t)((opcode & 0x00F0) >> 4); //indice del secondo registro 
 
 
+    //execute: esecuzione degli opcode 
 
-}
+    switch (opcode & 0xF000){
+
+        case 0x0000: 
+          if(opcode==0x00E0){ //istruzione CLS clear screen, azzera tutto lo schermo 
+            memset (cpu->display,0,sizeof(cpu->display)); 
+
+          }
+          break;
+
+        
+        case 0x1000: //istruzione JP jump
+          cpu->pc=nnn;  //salta direttamente all'indirizzo nnn in memoria 
+          break; 
+         
+        case 0x6000: //istruzione LD set
+           cpu->V[x]=nn;  //copia il numero NN nel registro Vx 
+          break; 
+
+        case 0x7000: //istruzione ADD 
+          cpu->V[x]+= nn; //somma NN a Vx senza aggiornare VF 
+          break; 
+        
+        case 0xA000: //istruzione LD set index 
+          cpu->I=nnn; //carica l'indirizzo nnn nel registro indice I 
+          break; 
+        
+        case 0xD000:  /*istruzione DRAW --> legge n byte dalla ram a partire da i lasciando i invariato e disegna uno sprite 8xN pixel alle cordinate Vx e Vy in XOR. Mette VF=1 se almenno un pixel passa da acceso a spento, 0 altrimenti */
+          {
+           uint8_t start_x =cpu->V[x] % 64; 
+           uint8_t start_y =cpu->V[y] % 32; 
+
+           cpu->V[0xF]=0; //registro flag--> spia di collisione impostato a zero
+
+        
+           for (uint8_t row=0; row<n;row ++){ //ciclo esterno scende una riga alla volta 
+
+              uint8_t py=(uint8_t) (start_y +row); //calcola in quale riga vera dello schermo disegnare 
+
+              if(py>=32){
+                break; //clipping bordo inferiore (interruzione disegno)
+              }
+
+              if((size_t) cpu->I + row >= sizeof(cpu->memory)){
+                break; //prevenzione da lettura fuori dalla RAM 
+              }
+
+              uint8_t sprite_byte =cpu->memory[cpu->I + row]; //recupera dalla ram gli 8 bit della riga che deve disegnare 
+
+              for (uint8_t col = 0; col < 8; col++) { //percorsa la riga un quadretto alla volta (da sx a dx)
+
+                uint8_t px = (uint8_t)(start_x + col); //calcola in quale colonna vera dello schermo disegnare 
+                if (px >= 64) {
+                    break; // Clipping bordo destro
+                }
+
+                if ((sprite_byte & (0x80 >> col)) != 0) { //controlla se il pixel è acceso o spento 
+
+                  //aggiornamento dello schermo 
+                    uint16_t idx = (uint16_t)(py * 64 + px);
+                    if (cpu->display[idx] == 1) {
+                        cpu->V[0xF] = 1;
+                    }
+                    cpu->display[idx] ^= 1;
+                }
+            }
+        }
+        break;
+           }
+
+        default:
+        fprintf(stderr,"Opcode non ancora implementato: 0x%04X \n",opcode); 
+
+
+        }
+
+
+        
+
+    }
+
+
+
+
 
 
 
