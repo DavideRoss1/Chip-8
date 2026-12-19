@@ -113,8 +113,8 @@ void chip8_cycle(chip8 *cpu) {
     }
 
     //fetch: lettura dei 2 byte big endian e avanzamento del PC
-    uint8_t msb=cpu->memory[pc]; 
-    uint8_t lsb=cpu->memory[pc+1]; 
+    uint8_t msb=cpu->memory[cpu->pc]; 
+    uint8_t lsb=cpu->memory[cpu->pc+1]; 
 
     //ricostruzione del opcode con shift e or 
     uint16_t opcode= (uint16_t)(((uint16_t) msb << 8) | (uint16_t) (lsb)); 
