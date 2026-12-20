@@ -95,15 +95,7 @@ int chip8_load_rom(chip8 *cpu, const char *filename) {
 }
 
 // la funzione esegue un ciclo intero della cpu chip8
-
-// FETCH (lettura della istruzione dalla memoria(2 bytes di upcode) al program
-// counter)
-
-// DECODE: determina quale istruzione
-
-// EXECUTE: esecuzione della istruzione
-
-// TIMERS: aggiornamento dei ritardi e dei timer dei suoni
+// TODO TIMERS: aggiornamento dei ritardi e dei timer dei suoni
 
 void chip8_cycle(chip8 *cpu) {
 
@@ -143,7 +135,16 @@ void chip8_cycle(chip8 *cpu) {
           if(opcode==0x00E0){ //istruzione CLS clear screen, azzera tutto lo schermo 
             memset (cpu->display,0,sizeof(cpu->display)); 
 
+          }else if (opcode==0x00EE){ //istruzione RET (ritorno da subroutine)
+            if(cpu->sp>0){
+              cpu->sp--;
+              cpu->pc=cpu->stack[cpu->sp];
+            }else{
+              fprintf(stderr,"stack underflow"); 
+            }
+
           }
+
           break;
 
         
@@ -205,6 +206,22 @@ void chip8_cycle(chip8 *cpu) {
         }
         break;
            }
+
+        case 0x2000://istruzione CALL (uguale a JP soltanto che ricorda dove ritornare)
+          if(cpu->sp<16){
+            cpu->stack[cpu->sp]= cpu->pc; //salvato il valore attuale di pc nella prima cella libera dello stack 
+            cpu->sp++; 
+            cpu->pc=nnn; //sovrascritto pc con la destinazione nnn (salto alla subroutine)
+          }else{
+            fprintf(stderr,"Stack overflow\n"); 
+          }
+          break; 
+
+        case 0x
+
+
+
+
 
         default:
         fprintf(stderr,"Opcode non ancora implementato: 0x%04X \n",opcode); 

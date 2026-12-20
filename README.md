@@ -1,10 +1,114 @@
-# Chip-8
-Developing a chip-8 emulator written in C  
+# CHIP-8 Emulator
 
-## Build and run
+A work-in-progress CHIP-8 emulator written from scratch in C, with a modular architecture that separates the CPU core from the SDL2 platform layer.
+
+## Screenshot
+
+![IBM Logo running in the CHIP-8 emulator](screenshots/ibm_logo.png)
+
+## Current Status
+
+The emulator can initialize the CHIP-8 state, load a ROM, execute the core fetch-decode-execute loop, and render **IBM Logo** in an SDL2 window.
+
+### Core (`chip8`)
+- 4 KB memory, 16 8-bit registers (`V0`–`VF`), index register (`I`), program counter (`PC`), stack, stack pointer (`SP`), and `64x32` monochrome display buffer
+- Built-in hexadecimal fontset
+- `chip8_init`, `chip8_load_rom`, and `chip8_cycle`
+- Unit tests in `tests/test_chip8.c` covering initialization and ROM loading (runnable via CTest)
+
+### Implemented Opcodes (6 / 35)
+
+| Opcode | Description |
+| :--- | :--- |
+| `00E0` | Clear the display |
+| `1NNN` | Jump to address `NNN` |
+| `6XNN` | Set register `VX` to `NN` |
+| `7XNN` | Add `NN` to register `VX` |
+| `ANNN` | Set index register `I` to `NNN` |
+| `DXYN` | Draw an `N`-byte sprite at `(VX, VY)` with XOR drawing, clipping, and `VF` collision detection |
+
+### Platform Layer (`platform` / SDL2)
+- Resizable window with logical `64x32` resolution, nearest-neighbor scaling, and VSYNC (`platform_init`)
+- `ARGB8888` streaming texture rendering from the monochrome display buffer (`platform_render`)
+- Event polling with clean exit on window close or `Esc` (`platform_process_input`)
+- Safe resource teardown (`platform_destroy`)
+
+## Project Structure
+
+```text
+chip_8/
+├── include/
+│   ├── chip8.h
+│   └── platform.h
+├── src/
+│   ├── chip8.c
+│   ├── main.c
+│   └── platform.c
+├── tests/
+│   └── test_chip8.c
+├── roms/
+│   └── IBM Logo.ch8
+├── screenshots/
+│   └── ibm_logo.png
+├── CMakeLists.txt
+├── Makefile
+├── LICENSE
+└── README.md
+```
+
+## Build & Run
+
+### Prerequisites
+- A C11-compatible compiler (e.g., `clang` or `gcc`)
+- CMake
+- SDL2 (on macOS: `brew install sdl2`)
+
+### Build with CMake
 
 ```bash
-cmake -S . -B build
+cmake -S . -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 cmake --build build
-./build/chip8
 ```
+
+Run from the repository root (defaults to `roms/IBM Logo.ch8`):
+
+```bash
+./build/<executable>
+```
+
+You can also pass a ROM path as a command-line argument:
+
+```bash
+./build/<executable> "roms/IBM Logo.ch8"
+```
+
+### Run Unit Tests
+
+```bash
+ctest --test-dir build --output-on-failure
+```
+
+### Quick Build Without CMake
+
+```bash
+clang -std=c11 -Wall -Wextra -Wpedantic -Iinclude \
+  src/main.c src/chip8.c src/platform.c \
+  $(sdl2-config --cflags --libs) \
+  -o chip8
+./chip8
+```
+
+Press `Esc` or close the window to quit.
+
+## Roadmap
+
+- [ ] Subroutines and conditional skips (`00EE`, `2NNN`, `3XNN`, `4XNN`, `5XY0`, `9XY0`)
+- [ ] Remaining standard opcodes (ALU `8XY*`, `BNNN`, `CXNN`, keypad `EX**`, `FX**`)
+- [ ] 60 Hz `delay_timer` and `sound_timer` handling decoupled from display refresh
+- [ ] 16-key CHIP-8 keypad mapping in SDL2
+- [ ] Audio beep output
+- [ ] Verification against community test ROMs (e.g., `Timendus/chip8-test-suite`) and classic games
+
+## License
+
+See the [LICENSE](LICENSE) file for details.
