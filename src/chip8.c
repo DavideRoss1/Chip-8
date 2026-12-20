@@ -200,6 +200,44 @@ void chip8_cycle(chip8 *cpu) {
           cpu->V[x] ^= cpu->V[y]; //XOR bit a bit tra V[x] e V[y], risultato in V[x]
           break; 
 
+        case 0x4: { //ADD Vx, Vy con carry in VF
+          uint16_t sum = (uint16_t)cpu->V[x] + (uint16_t)cpu->V[y];
+          uint8_t flag = (sum > 0xFF) ? 1 : 0; //1 se la somma supera 255 (carry), 0 altrimenti
+          cpu->V[x] = (uint8_t)(sum & 0xFF); //salva gli 8 bit bassi del risultato in V[x]
+          cpu->V[0xF] = flag; //aggiorna VF per ultimo per gestire anche il caso x == 0xF
+          break;
+        }
+
+        case 0x5: { //SUB Vx, Vy con flag di prestito in VF
+          uint8_t flag = (cpu->V[x] >= cpu->V[y]) ? 1 : 0; //1 se non c'è prestito, 0 se c'è
+          cpu->V[x] = (uint8_t)(cpu->V[x] - cpu->V[y]); //sottrazione V[x] - V[y], risultato in V[x]
+          cpu->V[0xF] = flag;
+          break;
+        }
+
+        case 0x6: { //SHR Vx (shift a destra di 1 bit)
+          uint8_t val = cpu->V[x];
+          uint8_t flag = val & 0x1; //bit meno significativo (LSB) prima dello shift
+          cpu->V[x] = (uint8_t)(val >> 1);
+          cpu->V[0xF] = flag;
+          break;
+        }
+
+        case 0x7: { //SUBN Vx, Vy (V[y] - V[x]) con flag di prestito in VF
+          uint8_t flag = (cpu->V[y] >= cpu->V[x]) ? 1 : 0; //1 se non c'è prestito, 0 se c'è
+          cpu->V[x] = (uint8_t)(cpu->V[y] - cpu->V[x]); //sottrazione V[y] - V[x], risultato in V[x]
+          cpu->V[0xF] = flag;
+          break;
+        }
+
+        case 0xE: { //SHL Vx (shift a sinistra di 1 bit)
+          uint8_t val = cpu->V[x];
+          uint8_t flag = (uint8_t)((val >> 7) & 0x1); //bit più significativo (MSB) prima dello shift
+          cpu->V[x] = (uint8_t)(val << 1);
+          cpu->V[0xF] = flag;
+          break;
+        }
+
         default: 
           fprintf(stderr,"Opcode ALU sconosciuto"); 
           break; 
@@ -220,6 +258,15 @@ void chip8_cycle(chip8 *cpu) {
     case 0xA000: //istruzione LD set index
       cpu->I=nnn; //carica l'indirizzo nnn nel registro indice I
       break;
+
+    case 0xB000: //istruzione JP V0, addr (salto con offset V[0])
+      cpu->pc = (uint16_t)((nnn + cpu->V[0]) & 0x0FFF); //salta a nnn + V[0] restando entro i 4 KB di RAM
+      break;
+
+    case 0xC000: //istruzione RND Vx, NN (byte casuale mascherato con NN)
+      cpu->V[x] = (uint8_t)((rand() & 0xFF) & nn); //genera un byte casuale (0-255), fa AND bit a bit con nn e lo salva in V[x]
+      break;
+
 
     case 0xD000:  /*istruzione DRAW --> legge n byte dalla ram a partire da i lasciando i invariato e disegna uno sprite 8xN pixel alle cordinate Vx e Vy in XOR. Mette VF=1 se almenno un pixel passa da acceso a spento, 0 altrimenti */
       {
