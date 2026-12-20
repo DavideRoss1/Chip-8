@@ -181,6 +181,31 @@ void chip8_cycle(chip8 *cpu) {
       cpu->V[x]+= nn; //somma NN a Vx senza aggiornare VF
       break;
 
+    case 0x8000: //istruzioni ALU
+
+      switch(n){ //operazione scelta dall'ultimo nibble 
+        case 0x0: 
+          cpu->V[x]=cpu->V[y];//assegna V[y] a V[x]
+          break; 
+        
+        case 0x1:
+          cpu->V[x] |= cpu->V[y]; //OR bit a bit tra V[x] e V[y], risultato in V[x]
+          break; 
+
+        case 0x2:
+          cpu->V[x] &= cpu->V[y]; //AND bit a bit tra V[x] e V[y], risultato in V[x]
+          break; 
+
+        case 0x3: 
+          cpu->V[x] ^= cpu->V[y]; //XOR bit a bit tra V[x] e V[y], risultato in V[x]
+          break; 
+
+        default: 
+          fprintf(stderr,"Opcode ALU sconosciuto"); 
+          break; 
+      }
+      break; 
+
     case 0x9000:  //SNE Vx,Vy
       if(n==0){
         if (cpu->V[x]!=cpu->V[y]){
@@ -237,6 +262,7 @@ void chip8_cycle(chip8 *cpu) {
         }
         break;
       }
+
 
     default:
       fprintf(stderr,"Opcode non ancora implementato: 0x%04X \n",opcode);
