@@ -38,7 +38,7 @@ static void test_load_rom(void){
 
     FILE *f =fopen(valid_file, "wb");
 
-    asser(f!=NULL); //verifichiamo che l'os abbia concesso apertura 
+    assert(f!=NULL); //verifichiamo che l'os abbia concesso apertura 
 
     assert(fwrite(sample_rom, 1, sizeof(sample_rom), f) == sizeof(sample_rom)); //controllo l'effettiva scrittura di 6 elementi del array 
     fclose(f); 

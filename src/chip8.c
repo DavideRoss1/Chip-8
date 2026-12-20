@@ -8,58 +8,55 @@
 // tutto il programma
 static const uint8_t chip8_fontset[80] = {
     0xF0, 0x90, 0x90, 0x90, 0xF0, // 0
-    
+
     0x20, 0x60, 0x20, 0x20, 0x70, // 1
-    
+
     0xF0, 0x10, 0xF0, 0x80, 0xF0, // 2
 
     0xF0, 0x10, 0xF0, 0x10, 0xF0, // 3
-    
-    0x90, 0x90, 0xF0, 0x10, 0x10, // 4
-    
-    0xF0, 0x80, 0xF0, 0x10, 0xF0, // 5
-    
-    0xF0, 0x80, 0xF0, 0x90, 0xF0, // 6
-    
-    0xF0, 0x10, 0x20, 0x40, 0x40, // 7
-    
-    0xF0, 0x90, 0xF0, 0x90, 0xF0, // 8
-    
-    0xF0, 0x90, 0xF0, 0x10, 0xF0, // 9
- 
-    0xF0, 0x90, 0xF0, 0x90, 0x90, // A
-    
-    0xE0, 0x90, 0xE0, 0x90, 0xE0, // B
-    
-    0xF0, 0x80, 0x80, 0x80, 0xF0, // C
-    
-    0xE0, 0x90, 0x90, 0x90, 0xE0, // D
-    
-    0xF0, 0x80, 0xF0, 0x80, 0xF0, // E
-    
-    0xF0, 0x80, 0xF0, 0x80, 0x80  // F
 
+    0x90, 0x90, 0xF0, 0x10, 0x10, // 4
+
+    0xF0, 0x80, 0xF0, 0x10, 0xF0, // 5
+
+    0xF0, 0x80, 0xF0, 0x90, 0xF0, // 6
+
+    0xF0, 0x10, 0x20, 0x40, 0x40, // 7
+
+    0xF0, 0x90, 0xF0, 0x90, 0xF0, // 8
+
+    0xF0, 0x90, 0xF0, 0x10, 0xF0, // 9
+
+    0xF0, 0x90, 0xF0, 0x90, 0x90, // A
+
+    0xE0, 0x90, 0xE0, 0x90, 0xE0, // B
+
+    0xF0, 0x80, 0x80, 0x80, 0xF0, // C
+
+    0xE0, 0x90, 0x90, 0x90, 0xE0, // D
+
+    0xF0, 0x80, 0xF0, 0x80, 0xF0, // E
+
+    0xF0, 0x80, 0xF0, 0x80, 0x80  // F
 };
 
-//funzione di inizializzazione del chip 
+//funzione di inizializzazione del chip
 void chip8_init(chip8 *chip8) {
-
-  //controllo che il puntatore non sia nullo 
+  //controllo che il puntatore non sia nullo
   if(!chip8){
-    return; 
+    return;
   }
 
   // Azzeriamo tutti i campi della struct
   memset(chip8, 0, sizeof(*chip8));
 
-  chip8->pc = 0x200; // il pc ha inzio all'indirizzo 0x200 
+  chip8->pc = 0x200; // il pc ha inzio all'indirizzo 0x200
 
-  // carichiamo il fontset nella memoria iniziando dall'indirizzo 0x50 
+  // carichiamo il fontset nella memoria iniziando dall'indirizzo 0x50
   for (size_t i = 0; i < 80; ++i) {
-  //controllo che il puntatore non sia nullo {
+    //controllo che il puntatore non sia nullo {
     chip8->memory[0x50 + i] = chip8_fontset[i];
   }
-
 }
 
 // la funzione apre il file formato binario, legge e carica il contenuto
@@ -67,9 +64,8 @@ void chip8_init(chip8 *chip8) {
 // returna 0 se tutto va bene, -1 se c'è un errore nell'apertura del file o
 // nella lettura
 int chip8_load_rom(chip8 *cpu, const char *filename) {
-
   if(!cpu || !filename){
-    return -1; 
+    return -1;
   }
 
   FILE *rom = fopen(filename, "rb");
@@ -84,13 +80,12 @@ int chip8_load_rom(chip8 *cpu, const char *filename) {
   size_t bytes_read = fread(&cpu->memory[0x200], 1, available_space,rom); //numero esatto di bytes letti
 
   // Se c'è ancora almeno un byte da leggere, la ROM supera i 3584 byte disponibili
-    int extra_byte = fgetc(rom);
+  int extra_byte = fgetc(rom);
   fclose(rom);
 
   if (bytes_read==0 || extra_byte!= EOF ){
-    fprintf(stderr, "errore: rom vuota o troppo grande per la memoria "); 
+    fprintf(stderr, "errore: rom vuota o troppo grande per la memoria ");
     return -1;
-
   } else return 0;
 }
 
@@ -98,146 +93,152 @@ int chip8_load_rom(chip8 *cpu, const char *filename) {
 // TODO TIMERS: aggiornamento dei ritardi e dei timer dei suoni
 
 void chip8_cycle(chip8 *cpu) {
+  //per evitare di leggere fuori dall'array se pc dovesse arrivare all'ultimo byte
+  if(!cpu || cpu->pc >= (uint16_t) (sizeof(cpu->memory)-1)){
+    return;
+  }
 
-    //per evitare di leggere fuori dall'array se pc dovesse arrivare all'ultimo byte 
-    if(!cpu || cpu->pc >= (uint16_t) (sizeof(cpu->memory)-1)){
-      return; 
+  //fetch: lettura dei 2 byte big endian e avanzamento del PC
+  uint8_t msb=cpu->memory[cpu->pc];
+  uint8_t lsb=cpu->memory[cpu->pc+1];
+
+  //ricostruzione del opcode con shift e or
+  uint16_t opcode= (uint16_t)(((uint16_t) msb << 8) | (uint16_t) (lsb));
+  cpu->pc +=2;
+
+  //decode: estrazione dei campi opcode
+
+  uint16_t nnn = opcode & 0x0FFF; //indirizzo della RAM (12 bit)
+
+  uint8_t nn   = (uint8_t)(opcode & 0x00FF); //valore numerico 1 byte
+
+  uint8_t n    = (uint8_t)(opcode & 0x000F); //nibble, numero a 4 bit
+
+  uint8_t x    = (uint8_t)((opcode & 0x0F00) >> 8); //indice del primo registro
+
+  uint8_t y    = (uint8_t)((opcode & 0x00F0) >> 4); //indice del secondo registro
+
+  //execute: esecuzione degli opcode
+
+  switch (opcode & 0xF000){
+    case 0x0000:
+      if(opcode==0x00E0){ //istruzione CLS clear screen, azzera tutto lo schermo
+        memset (cpu->display,0,sizeof(cpu->display));
+      }else if (opcode==0x00EE){ //istruzione RET (ritorno da subroutine)
+        if(cpu->sp>0){
+          cpu->sp--;
+          cpu->pc=cpu->stack[cpu->sp];
+        }else{
+          fprintf(stderr,"stack underflow");
+        }
+      }
+
+      break;
+
+    case 0x1000: //istruzione JP jump
+      cpu->pc=nnn;  //salta direttamente all'indirizzo nnn in memoria
+      break;
+
+    case 0x2000://istruzione CALL (uguale a JP soltanto che ricorda dove ritornare)
+      if(cpu->sp<16){
+        cpu->stack[cpu->sp]= cpu->pc; //salvato il valore attuale di pc nella prima cella libera dello stack
+        cpu->sp++;
+        cpu->pc=nnn; //sovrascritto pc con la destinazione nnn (salto alla subroutine)
+      }else{
+        fprintf(stderr,"Stack overflow\n");
+      }
+      break;
+
+    case 0x3000: //istruzione Skip if Equal
+
+      if(cpu->V[x]==nn){ //se il registro V[x] è uguale al valore immediato nn
+        cpu->pc+=2;  //salta la prossima istruzione
+      }
+      break;
+
+    case 0x4000: //istruzione Skip if not Equal 
+      if(cpu->V[x]!=nn){
+        cpu->pc+=2;
+      }
+      break;
+
+    case 0x5000://SE Vx,Vy
+      if(n==0){
+        if (cpu->V[x]==cpu->V[y]){
+          cpu->pc+=2; 
+        }
+    } else{
+      fprintf(stderr, "Opcode sconosciuto: 0x%04X\n",opcode); 
+
     }
+    break; 
+    
+    case 0x6000: //istruzione LD set
+      cpu->V[x]=nn;  //copia il numero NN nel registro Vx
+      break;
 
-    //fetch: lettura dei 2 byte big endian e avanzamento del PC
-    uint8_t msb=cpu->memory[cpu->pc]; 
-    uint8_t lsb=cpu->memory[cpu->pc+1]; 
+    case 0x7000: //istruzione ADD
+      cpu->V[x]+= nn; //somma NN a Vx senza aggiornare VF
+      break;
 
-    //ricostruzione del opcode con shift e or 
-    uint16_t opcode= (uint16_t)(((uint16_t) msb << 8) | (uint16_t) (lsb)); 
-    cpu->pc +=2; 
+    case 0x9000:  //SNE Vx,Vy
+      if(n==0){
+        if (cpu->V[x]!=cpu->V[y]){
+          cpu->pc+=2; 
+        }
 
+      }else{
+        fprintf(stderr, "Opcode sconosciuto: 0x%04X\n", opcode);
+      }
+      break; 
 
+    case 0xA000: //istruzione LD set index
+      cpu->I=nnn; //carica l'indirizzo nnn nel registro indice I
+      break;
 
-    //decode: estrazione dei campi opcode 
+    case 0xD000:  /*istruzione DRAW --> legge n byte dalla ram a partire da i lasciando i invariato e disegna uno sprite 8xN pixel alle cordinate Vx e Vy in XOR. Mette VF=1 se almenno un pixel passa da acceso a spento, 0 altrimenti */
+      {
+        uint8_t start_x =cpu->V[x] % 64;
+        uint8_t start_y =cpu->V[y] % 32;
 
-    uint16_t nnn = opcode & 0x0FFF; //indirizzo della RAM (12 bit)
+        cpu->V[0xF]=0; //registro flag--> spia di collisione impostato a zero
 
-    uint8_t nn   = (uint8_t)(opcode & 0x00FF); //valore numerico 1 byte 
+        for (uint8_t row=0; row<n;row ++){ //ciclo esterno scende una riga alla volta
 
-    uint8_t n    = (uint8_t)(opcode & 0x000F); //nibble, numero a 4 bit 
+          uint8_t py=(uint8_t) (start_y +row); //calcola in quale riga vera dello schermo disegnare
 
-    uint8_t x    = (uint8_t)((opcode & 0x0F00) >> 8); //indice del primo registro 
-
-    uint8_t y    = (uint8_t)((opcode & 0x00F0) >> 4); //indice del secondo registro 
-
-
-    //execute: esecuzione degli opcode 
-
-    switch (opcode & 0xF000){
-
-        case 0x0000: 
-          if(opcode==0x00E0){ //istruzione CLS clear screen, azzera tutto lo schermo 
-            memset (cpu->display,0,sizeof(cpu->display)); 
-
-          }else if (opcode==0x00EE){ //istruzione RET (ritorno da subroutine)
-            if(cpu->sp>0){
-              cpu->sp--;
-              cpu->pc=cpu->stack[cpu->sp];
-            }else{
-              fprintf(stderr,"stack underflow"); 
-            }
-
+          if(py>=32){
+            break; //clipping bordo inferiore (interruzione disegno)
           }
 
-          break;
+          if((size_t) cpu->I + row >= sizeof(cpu->memory)){
+            break; //prevenzione da lettura fuori dalla RAM
+          }
 
-        
-        case 0x1000: //istruzione JP jump
-          cpu->pc=nnn;  //salta direttamente all'indirizzo nnn in memoria 
-          break; 
-         
-        case 0x6000: //istruzione LD set
-           cpu->V[x]=nn;  //copia il numero NN nel registro Vx 
-          break; 
+          uint8_t sprite_byte =cpu->memory[cpu->I + row]; //recupera dalla ram gli 8 bit della riga che deve disegnare
 
-        case 0x7000: //istruzione ADD 
-          cpu->V[x]+= nn; //somma NN a Vx senza aggiornare VF 
-          break; 
-        
-        case 0xA000: //istruzione LD set index 
-          cpu->I=nnn; //carica l'indirizzo nnn nel registro indice I 
-          break; 
-        
-        case 0xD000:  /*istruzione DRAW --> legge n byte dalla ram a partire da i lasciando i invariato e disegna uno sprite 8xN pixel alle cordinate Vx e Vy in XOR. Mette VF=1 se almenno un pixel passa da acceso a spento, 0 altrimenti */
-          {
-           uint8_t start_x =cpu->V[x] % 64; 
-           uint8_t start_y =cpu->V[y] % 32; 
+          for (uint8_t col = 0; col < 8; col++) { //percorsa la riga un quadretto alla volta (da sx a dx)
 
-           cpu->V[0xF]=0; //registro flag--> spia di collisione impostato a zero
-
-        
-           for (uint8_t row=0; row<n;row ++){ //ciclo esterno scende una riga alla volta 
-
-              uint8_t py=(uint8_t) (start_y +row); //calcola in quale riga vera dello schermo disegnare 
-
-              if(py>=32){
-                break; //clipping bordo inferiore (interruzione disegno)
-              }
-
-              if((size_t) cpu->I + row >= sizeof(cpu->memory)){
-                break; //prevenzione da lettura fuori dalla RAM 
-              }
-
-              uint8_t sprite_byte =cpu->memory[cpu->I + row]; //recupera dalla ram gli 8 bit della riga che deve disegnare 
-
-              for (uint8_t col = 0; col < 8; col++) { //percorsa la riga un quadretto alla volta (da sx a dx)
-
-                uint8_t px = (uint8_t)(start_x + col); //calcola in quale colonna vera dello schermo disegnare 
-                if (px >= 64) {
-                    break; // Clipping bordo destro
-                }
-
-                if ((sprite_byte & (0x80 >> col)) != 0) { //controlla se il pixel è acceso o spento 
-
-                  //aggiornamento dello schermo 
-                    uint16_t idx = (uint16_t)(py * 64 + px);
-                    if (cpu->display[idx] == 1) {
-                        cpu->V[0xF] = 1;
-                    }
-                    cpu->display[idx] ^= 1;
-                }
+            uint8_t px = (uint8_t)(start_x + col); //calcola in quale colonna vera dello schermo disegnare
+            if (px >= 64) {
+              break; // Clipping bordo destro
             }
+
+            if ((sprite_byte & (0x80 >> col)) != 0) { //controlla se il pixel è acceso o spento
+
+              //aggiornamento dello schermo
+              uint16_t idx = (uint16_t)(py * 64 + px);
+              if (cpu->display[idx] == 1) {
+                cpu->V[0xF] = 1;
+              }
+              cpu->display[idx] ^= 1;
+            }
+          }
         }
         break;
-           }
+      }
 
-        case 0x2000://istruzione CALL (uguale a JP soltanto che ricorda dove ritornare)
-          if(cpu->sp<16){
-            cpu->stack[cpu->sp]= cpu->pc; //salvato il valore attuale di pc nella prima cella libera dello stack 
-            cpu->sp++; 
-            cpu->pc=nnn; //sovrascritto pc con la destinazione nnn (salto alla subroutine)
-          }else{
-            fprintf(stderr,"Stack overflow\n"); 
-          }
-          break; 
-
-
-
-
-
-
-        default:
-        fprintf(stderr,"Opcode non ancora implementato: 0x%04X \n",opcode); 
-
-
-        }
-
-
-        
-
-    }
-
-
-
-
-
-
-
-
-
+    default:
+      fprintf(stderr,"Opcode non ancora implementato: 0x%04X \n",opcode);
+  }
+}
