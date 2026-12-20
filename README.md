@@ -8,7 +8,7 @@ A work-in-progress CHIP-8 emulator written from scratch in C, with a modular arc
 
 ## Current Status
 
-The emulator can initialize the CHIP-8 state, load a ROM, execute the core fetch-decode-execute loop (including subroutine calls and returns with stack bounds checking), and render **IBM Logo** in an SDL2 window.
+The emulator can initialize the CHIP-8 state, load a ROM, execute the core fetch-decode-execute loop (including subroutines with stack bounds checking, conditional skips, and bitwise ALU operations), and render **IBM Logo** in an SDL2 window.
 
 ### Core (`chip8`)
 - 4 KB memory, 16 8-bit registers (`V0`–`VF`), index register (`I`), program counter (`PC`), 16-level stack, stack pointer (`SP`), and `64x32` monochrome display buffer
@@ -16,7 +16,7 @@ The emulator can initialize the CHIP-8 state, load a ROM, execute the core fetch
 - `chip8_init`, `chip8_load_rom`, and `chip8_cycle`
 - Unit tests in `tests/test_chip8.c` covering initialization and ROM loading (runnable via CTest); opcode verification moving to visual test ROMs
 
-### Implemented Opcodes (8 / 35)
+### Implemented Opcodes (16 / 35)
 
 | Opcode | Description |
 | :--- | :--- |
@@ -24,8 +24,16 @@ The emulator can initialize the CHIP-8 state, load a ROM, execute the core fetch
 | `00EE` | Return from subroutine (pops `PC` from the stack with underflow check) |
 | `1NNN` | Jump to address `NNN` |
 | `2NNN` | Call subroutine at address `NNN` (pushes `PC` onto the stack with overflow check) |
+| `3XNN` | Skip next instruction if `VX == NN` |
+| `4XNN` | Skip next instruction if `VX != NN` |
+| `5XY0` | Skip next instruction if `VX == VY` |
 | `6XNN` | Set register `VX` to `NN` |
-| `7XNN` | Add `NN` to register `VX` |
+| `7XNN` | Add `NN` to register `VX` (without affecting `VF`) |
+| `8XY0` | Set register `VX` to the value of `VY` |
+| `8XY1` | Set `VX` to the bitwise OR of `VX` and `VY` |
+| `8XY2` | Set `VX` to the bitwise AND of `VX` and `VY` |
+| `8XY3` | Set `VX` to the bitwise XOR of `VX` and `VY` |
+| `9XY0` | Skip next instruction if `VX != VY` |
 | `ANNN` | Set index register `I` to `NNN` |
 | `DXYN` | Draw an `N`-byte sprite at `(VX, VY)` with XOR drawing, clipping, and `VF` collision detection |
 
@@ -101,16 +109,6 @@ clang -std=c11 -Wall -Wextra -Wpedantic -Iinclude \
 ```
 
 Press `Esc` or close the window to quit.
-
-## Roadmap
-
-- [x] Subroutines (`00EE`, `2NNN`)
-- [ ] Conditional skips (`3XNN`, `4XNN`, `5XY0`, `9XY0`)
-- [ ] Remaining standard opcodes (ALU `8XY*`, `BNNN`, `CXNN`, keypad `EX**`, `FX**`)
-- [ ] 60 Hz `delay_timer` and `sound_timer` handling decoupled from display refresh
-- [ ] 16-key CHIP-8 keypad mapping in SDL2
-- [ ] Audio beep output
-- [ ] Verification against community test ROMs (e.g., `Timendus/chip8-test-suite`) and classic games
 
 ## License
 
