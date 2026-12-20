@@ -217,7 +217,6 @@ void chip8_cycle(chip8 *cpu) {
           }
           break; 
 
-        case 0x
 
 
 

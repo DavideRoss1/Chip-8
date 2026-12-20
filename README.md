@@ -8,20 +8,22 @@ A work-in-progress CHIP-8 emulator written from scratch in C, with a modular arc
 
 ## Current Status
 
-The emulator can initialize the CHIP-8 state, load a ROM, execute the core fetch-decode-execute loop, and render **IBM Logo** in an SDL2 window.
+The emulator can initialize the CHIP-8 state, load a ROM, execute the core fetch-decode-execute loop (including subroutine calls and returns with stack bounds checking), and render **IBM Logo** in an SDL2 window.
 
 ### Core (`chip8`)
-- 4 KB memory, 16 8-bit registers (`V0`–`VF`), index register (`I`), program counter (`PC`), stack, stack pointer (`SP`), and `64x32` monochrome display buffer
+- 4 KB memory, 16 8-bit registers (`V0`–`VF`), index register (`I`), program counter (`PC`), 16-level stack, stack pointer (`SP`), and `64x32` monochrome display buffer
 - Built-in hexadecimal fontset
 - `chip8_init`, `chip8_load_rom`, and `chip8_cycle`
-- Unit tests in `tests/test_chip8.c` covering initialization and ROM loading (runnable via CTest)
+- Unit tests in `tests/test_chip8.c` covering initialization and ROM loading (runnable via CTest); opcode verification moving to visual test ROMs
 
-### Implemented Opcodes (6 / 35)
+### Implemented Opcodes (8 / 35)
 
 | Opcode | Description |
 | :--- | :--- |
 | `00E0` | Clear the display |
+| `00EE` | Return from subroutine (pops `PC` from the stack with underflow check) |
 | `1NNN` | Jump to address `NNN` |
+| `2NNN` | Call subroutine at address `NNN` (pushes `PC` onto the stack with overflow check) |
 | `6XNN` | Set register `VX` to `NN` |
 | `7XNN` | Add `NN` to register `VX` |
 | `ANNN` | Set index register `I` to `NNN` |
@@ -73,13 +75,13 @@ cmake --build build
 Run from the repository root (defaults to `roms/IBM Logo.ch8`):
 
 ```bash
-./build/<executable>
+./build/chip8
 ```
 
 You can also pass a ROM path as a command-line argument:
 
 ```bash
-./build/<executable> "roms/IBM Logo.ch8"
+./build/chip8 "roms/IBM Logo.ch8"
 ```
 
 ### Run Unit Tests
@@ -102,7 +104,8 @@ Press `Esc` or close the window to quit.
 
 ## Roadmap
 
-- [ ] Subroutines and conditional skips (`00EE`, `2NNN`, `3XNN`, `4XNN`, `5XY0`, `9XY0`)
+- [x] Subroutines (`00EE`, `2NNN`)
+- [ ] Conditional skips (`3XNN`, `4XNN`, `5XY0`, `9XY0`)
 - [ ] Remaining standard opcodes (ALU `8XY*`, `BNNN`, `CXNN`, keypad `EX**`, `FX**`)
 - [ ] 60 Hz `delay_timer` and `sound_timer` handling decoupled from display refresh
 - [ ] 16-key CHIP-8 keypad mapping in SDL2
@@ -111,4 +114,4 @@ Press `Esc` or close the window to quit.
 
 ## License
 
-See the [LICENSE](LICENSE) file for details.
+Released under the MIT License. See the [LICENSE](LICENSE) file for details.
