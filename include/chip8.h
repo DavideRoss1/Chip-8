@@ -26,7 +26,20 @@ typedef struct {
   uint8_t sound_timer; //TIMER per i suoni 
 
   uint8_t display[64 * 32]; // SCHERMO MONOCROMATICO (1=acceso, 0= spento)
-  uint8_t keypad[16];
+
+  uint8_t keypad[16]; //stato dei 16 tasti 
+
+
+/*
+1 2 3 C 
+4 5 6 D
+7 8 9 E
+A 0 B F
+*/
+
+
+
+
 
 } chip8;
 

@@ -310,6 +310,87 @@ void chip8_cycle(chip8 *cpu) {
         break;
       }
 
+    case 0xE000: { //OPCODE DELLA TASTIERA
+      uint8_t key= cpu->V[x] & 0x0F; //isolati gli ultimi 4 bit di V[x] per ottenere numero tra 0 e 15 
+     
+      switch (nn){
+        case 0x9E: //EX9E: salta la prossima istruzione se il tasto key è premuto
+
+        if(cpu->keypad[key]){
+          cpu->pc+=2; 
+        }
+          break; 
+        case 0xA1: //EXA1: salta la prossima istruzione se il tasto key NON è premuto 
+
+        if(!cpu->keypad[key]){
+          cpu->pc+=2; 
+        }
+          break; 
+        
+        default: 
+          fprintf(stderr,"opcode tastiera sconosciuto\n"); 
+          break; 
+      }
+      break; 
+    }
+
+    case 0xF000:
+      switch (nn) {
+        case 0x07: // FX07: LD Vx, DT (copia delay_timer dentro V[x])
+            cpu->V[x]=cpu->delay_timer;  
+            break;
+
+        case 0x0A: { //aspetta la pressione di un tasto e ne salva l'indice (0-15) in V[x]
+
+            uint8_t pressed=0; 
+
+            for(uint8_t i=0; i<16; i++){ //ciclo per scorrere i tasti 
+
+              if(cpu->keypad[i]){
+                cpu->V[x]=i; 
+                pressed=1; 
+                break; 
+              }
+            }
+
+            if(!pressed){
+              cpu->pc -=2; //nessun tasto premuto, riesegue FX0A al prossimo ciclo 
+            }
+            break; 
+        }
+
+        case 0x15: // FX15: LD DT, Vx
+            cpu->delay_timer=cpu->V[x]; 
+            break;
+
+        case 0x18: // FX18: LD ST, Vx
+            cpu->sound_timer=cpu->V[x]; 
+            break;
+
+        case 0x1E: // FX1E: ADD I, Vx
+          cpu->I += cpu->V[x]; 
+          break;
+
+        case 0x29: // FX29: LD F, Vx (ogni cifra del fontset vale 5 byte e il Fontset parte da 0x50)
+            cpu->I= 0x50 + ((cpu->V[x]& 0x0F) * 5); 
+            break;
+
+        case 0x33: 
+            break; 
+
+        case 0x55:
+            break; 
+
+        case 0x65: 
+            break; 
+
+        
+        default:
+            fprintf(stderr, "Opcode F sconosciuto\n");
+            break;
+    }
+    break;
+
 
     default:
       fprintf(stderr,"Opcode non ancora implementato: 0x%04X \n",opcode);
