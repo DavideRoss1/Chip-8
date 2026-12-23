@@ -8,7 +8,7 @@ A work-in-progress CHIP-8 emulator written from scratch in C, with a modular arc
 
 ## Current Status
 
-The emulator can initialize the CHIP-8 state, load a ROM, execute the core fetch-decode-execute loop (including subroutines with stack bounds checking, conditional skips, and bitwise ALU operations), and render **IBM Logo** in an SDL2 window.
+The emulator can initialize the CHIP-8 state, load a ROM, execute the core fetch-decode-execute loop (including subroutines with stack bounds checking, conditional skips, arithmetic, bit shifts, and bitwise operations), and render **IBM Logo** in an SDL2 window.
 
 ### Core (`chip8`)
 - 4 KB memory, 16 8-bit registers (`V0`–`VF`), index register (`I`), program counter (`PC`), 16-level stack, stack pointer (`SP`), and `64x32` monochrome display buffer
@@ -16,7 +16,7 @@ The emulator can initialize the CHIP-8 state, load a ROM, execute the core fetch
 - `chip8_init`, `chip8_load_rom`, and `chip8_cycle`
 - Unit tests in `tests/test_chip8.c` covering initialization and ROM loading (runnable via CTest); opcode verification moving to visual test ROMs
 
-### Implemented Opcodes (16 / 35)
+### Implemented Opcodes (31 / 35)
 
 | Opcode | Description |
 | :--- | :--- |
@@ -33,9 +33,28 @@ The emulator can initialize the CHIP-8 state, load a ROM, execute the core fetch
 | `8XY1` | Set `VX` to the bitwise OR of `VX` and `VY` |
 | `8XY2` | Set `VX` to the bitwise AND of `VX` and `VY` |
 | `8XY3` | Set `VX` to the bitwise XOR of `VX` and `VY` |
+| `8XY4` | Store the low byte of `VX + VY` in `VX` and set `VF` to the carry bit |
+| `8XY5` | Set `VX` to `VX - VY` and `VF` to 1 if no borrow occurs, otherwise 0 |
+| `8XY6` | Shift `VX` right by one bit and store the original least significant bit in `VF` |
+| `8XY7` | Set `VX` to `VY - VX` and `VF` to 1 if no borrow occurs, otherwise 0 |
+| `8XYE` | Shift `VX` left by one bit and store the original most significant bit in `VF` |
 | `9XY0` | Skip next instruction if `VX != VY` |
 | `ANNN` | Set index register `I` to `NNN` |
+| `BNNN` | Jump to `NNN + V0`, wrapping to 12 bits |
+| `CXNN` | Set `VX` to a random byte masked with `NN` using bitwise AND |
 | `DXYN` | Draw an `N`-byte sprite at `(VX, VY)` with XOR drawing, clipping, and `VF` collision detection |
+| `EX9E` | Skip the next instruction if key `VX & 0x0F` is pressed |
+| `EXA1` | Skip the next instruction if key `VX & 0x0F` is not pressed |
+| `FX07` | Copy the delay timer into `VX` |
+| `FX0A` | Wait until a key is pressed and store the lowest pressed key index in `VX` |
+| `FX15` | Set the delay timer to `VX` |
+| `FX18` | Set the sound timer to `VX` |
+| `FX1E` | Add `VX` to `I` |
+| `FX29` | Set `I` to the font sprite address for the hexadecimal digit `VX & 0x0F` |
+
+**Remaining opcodes** include `0NNN` (legacy machine code call), `FX33` (binary-coded decimal conversion), `FX55` (store registers), and `FX65` (load registers). The last three have empty handlers.
+
+**Runtime limitations** — The CPU handles keypad and timer instructions, but SDL2 does not yet update the CHIP-8 keypad. The timers do not count down yet.
 
 ### Platform Layer (`platform` / SDL2)
 - Resizable window with logical `64x32` resolution, nearest-neighbor scaling, and VSYNC (`platform_init`)
