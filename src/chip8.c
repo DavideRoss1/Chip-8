@@ -131,6 +131,9 @@ void chip8_cycle(chip8 *cpu) {
         }else{
           fprintf(stderr,"stack underflow");
         }
+      } else if ((opcode & 0xF000) == 0x0000) { // 0NNN: SYS (chiamata a routine di sistema)
+        // SYS appartiene alle versioni CHIP-8 originali e non è usato nei CHIP-8 moderni.
+        // L'istruzione viene quindi ignorata senza modificare lo stato della CPU.
       }
 
       break;
@@ -167,7 +170,7 @@ void chip8_cycle(chip8 *cpu) {
         if (cpu->V[x]==cpu->V[y]){
           cpu->pc+=2; 
         }
-    } else{
+      } else{
       fprintf(stderr, "Opcode sconosciuto: 0x%04X\n",opcode); 
 
     }
@@ -372,16 +375,49 @@ void chip8_cycle(chip8 *cpu) {
           break;
 
         case 0x29: // FX29: LD F, Vx (ogni cifra del fontset vale 5 byte e il Fontset parte da 0x50)
-            cpu->I= 0x50 + ((cpu->V[x]& 0x0F) * 5); 
-            break;
+            cpu->I= (uint16_t)(0x50 + ((cpu->V[x]& 0x0F) * 5)); 
+          break;
 
-        case 0x33: 
+        case 0x33: {
+
+            if((size_t)cpu->I +2 < sizeof(cpu->memory)){
+              uint8_t val=cpu->V[x]; 
+
+              cpu->memory[cpu->I]     = (uint8_t) (val / 100);  
+              cpu->memory[cpu->I + 1] = (uint8_t) ((val / 10) % 10); 
+              cpu->memory[cpu->I + 2] = (uint8_t) (val % 10);
+            
+            }else{
+              fprintf(stderr,"Errore FX33"); 
+            }
+            break; 
+          }
+        case 0x55: // FX55: LD [I], Vx (salva in memoria i registri da V0 a Vx)
+            // Controlla che l'intero intervallo di destinazione rientri nella RAM.
+            if ((size_t)cpu->I + x >= sizeof(cpu->memory)) {
+              fprintf(stderr, "Errore FX55: indirizzo fuori memoria\n");
+              break;
+            }
+            // Copia i registri in memoria a partire dall'indirizzo contenuto in I.
+            for (uint8_t i = 0; i <= x; ++i) {
+              cpu->memory[cpu->I + i] = cpu->V[i];
+            }
+            // Avanza I oltre l'ultimo byte scritto.
+            cpu->I = (uint16_t)(cpu->I + x + 1);
             break; 
 
-        case 0x55:
-            break; 
-
-        case 0x65: 
+        case 0x65: // FX65: LD Vx, [I] (carica nei registri da V0 a Vx i valori in memoria)
+            // Controlla che l'intero intervallo sorgente rientri nella RAM.
+            if ((size_t)cpu->I + x >= sizeof(cpu->memory)) {
+              fprintf(stderr, "Errore FX65: indirizzo fuori memoria\n");
+              break;
+            }
+            // Copia in ordine i byte della memoria nei registri.
+            for (uint8_t i = 0; i <= x; ++i) {
+              cpu->V[i] = cpu->memory[cpu->I + i];
+            }
+            // Avanza I oltre l'ultimo byte letto.
+            cpu->I = (uint16_t)(cpu->I + x + 1);
             break; 
 
         

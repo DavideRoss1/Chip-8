@@ -55,6 +55,45 @@ static void test_load_rom(void){
 
 }
 
+static void run_opcode(chip8 *cpu, uint16_t opcode) {
+    cpu->memory[cpu->pc] = (uint8_t)(opcode >> 8);
+    cpu->memory[cpu->pc + 1] = (uint8_t)opcode;
+    chip8_cycle(cpu);
+}
+
+static void test_opcodes(void) {
+    chip8 cpu;
+    chip8_init(&cpu);
+
+    cpu.V[1] = 250;
+    run_opcode(&cpu, 0x710A); // ADD V1, 10 (wrap, VF intatto)
+    assert(cpu.V[1] == 4);
+    assert(cpu.V[0xF] == 0);
+
+    cpu.V[1] = 200;
+    cpu.V[2] = 100;
+    run_opcode(&cpu, 0x8124); // ADD V1, V2
+    assert(cpu.V[1] == 44 && cpu.V[0xF] == 1);
+
+    cpu.I = 0x300;
+    cpu.V[0] = 0x12;
+    cpu.V[1] = 0x34;
+    run_opcode(&cpu, 0xF155); // salva V0..V1
+    assert(cpu.memory[0x300] == 0x12 && cpu.memory[0x301] == 0x34);
+    assert(cpu.I == 0x302);
+
+    cpu.V[0] = cpu.V[1] = 0;
+    cpu.I = 0x300;
+    run_opcode(&cpu, 0xF165); // carica V0..V1
+    assert(cpu.V[0] == 0x12 && cpu.V[1] == 0x34);
+    assert(cpu.I == 0x302);
+
+    cpu.I = 0x400;
+    cpu.V[3] = 231;
+    run_opcode(&cpu, 0xF333); // BCD 231
+    assert(cpu.memory[0x400] == 2 && cpu.memory[0x401] == 3 && cpu.memory[0x402] == 1);
+}
+
 
 
 
@@ -63,6 +102,7 @@ int main(void)
 {
     test_init();
     test_load_rom(); 
+    test_opcodes();
     printf("Tutti i tests superati \n"); 
     return 0;
 }

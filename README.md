@@ -8,7 +8,7 @@ A work-in-progress CHIP-8 emulator written from scratch in C, with a modular arc
 
 ## Current Status
 
-The emulator can initialize the CHIP-8 state, load a ROM, execute the core fetch-decode-execute loop (including subroutines with stack bounds checking, conditional skips, arithmetic, bit shifts, and bitwise operations), and render **IBM Logo** in an SDL2 window.
+The emulator can initialize the CHIP-8 state, load a ROM, execute the CHIP-8 instruction set listed below (including subroutines with stack bounds checking, conditional skips, arithmetic, bit shifts, and bitwise operations), and render **IBM Logo** in an SDL2 window.
 
 ### Core (`chip8`)
 - 4 KB memory, 16 8-bit registers (`V0`–`VF`), index register (`I`), program counter (`PC`), 16-level stack, stack pointer (`SP`), and `64x32` monochrome display buffer
@@ -16,12 +16,13 @@ The emulator can initialize the CHIP-8 state, load a ROM, execute the core fetch
 - `chip8_init`, `chip8_load_rom`, and `chip8_cycle`
 - Unit tests in `tests/test_chip8.c` covering initialization and ROM loading (runnable via CTest); opcode verification moving to visual test ROMs
 
-### Implemented Opcodes (31 / 35)
+### Implemented Opcodes (35 / 35)
 
 | Opcode | Description |
 | :--- | :--- |
 | `00E0` | Clear the display |
 | `00EE` | Return from subroutine (pops `PC` from the stack with underflow check) |
+| `0NNN` | Legacy `SYS` call; ignored because CHIP-8 system routines are not available |
 | `1NNN` | Jump to address `NNN` |
 | `2NNN` | Call subroutine at address `NNN` (pushes `PC` onto the stack with overflow check) |
 | `3XNN` | Skip next instruction if `VX == NN` |
@@ -51,8 +52,11 @@ The emulator can initialize the CHIP-8 state, load a ROM, execute the core fetch
 | `FX18` | Set the sound timer to `VX` |
 | `FX1E` | Add `VX` to `I` |
 | `FX29` | Set `I` to the font sprite address for the hexadecimal digit `VX & 0x0F` |
+| `FX33` | Store the hundreds, tens, and ones digits of `VX` at `I`, `I+1`, and `I+2` |
+| `FX55` | Store `V0` through `VX` in memory starting at `I`, then advance `I` |
+| `FX65` | Load `V0` through `VX` from memory starting at `I`, then advance `I` |
 
-**Remaining opcodes** include `0NNN` (legacy machine code call), `FX33` (binary-coded decimal conversion), `FX55` (store registers), and `FX65` (load registers). The last three have empty handlers.
+Memory transfers reject ranges that would extend past the 4 KB address space.
 
 **Runtime limitations** — The CPU handles keypad and timer instructions, but SDL2 does not yet update the CHIP-8 keypad. The timers do not count down yet.
 
