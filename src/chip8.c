@@ -41,21 +41,20 @@ static const uint8_t chip8_fontset[80] = {
 };
 
 //funzione di inizializzazione del chip
-void chip8_init(chip8 *chip8) {
+void chip8_init(chip8 *cpu) {
   //controllo che il puntatore non sia nullo
-  if(!chip8){
+  if (!cpu) {
     return;
   }
 
   // Azzeriamo tutti i campi della struct
-  memset(chip8, 0, sizeof(*chip8));
+  memset(cpu, 0, sizeof(*cpu));
 
-  chip8->pc = 0x200; // il pc ha inzio all'indirizzo 0x200
+  cpu->pc = 0x200; // il pc ha inizio all'indirizzo 0x200
 
   // carichiamo il fontset nella memoria iniziando dall'indirizzo 0x50
   for (size_t i = 0; i < 80; ++i) {
-    //controllo che il puntatore non sia nullo {
-    chip8->memory[0x50 + i] = chip8_fontset[i];
+    cpu->memory[0x50 + i] = chip8_fontset[i];
   }
 }
 
@@ -64,34 +63,34 @@ void chip8_init(chip8 *chip8) {
 // returna 0 se tutto va bene, -1 se c'è un errore nell'apertura del file o
 // nella lettura
 int chip8_load_rom(chip8 *cpu, const char *filename) {
-  if(!cpu || !filename){
+  if (!cpu || !filename) {
     return -1;
   }
 
   FILE *rom = fopen(filename, "rb");
-  if (rom==NULL) {
-    fprintf(stderr, "errore nella apertura della rom!");
+  if (rom == NULL) {
+    fprintf(stderr, "Errore nella apertura della ROM: %s\n", filename);
     return -1;
   }
 
-  size_t available_space= (sizeof(cpu->memory) - 0x200);
+  size_t available_space = sizeof(cpu->memory) - 0x200;
 
   // lettura della rom iniziando da 0x200
-  size_t bytes_read = fread(&cpu->memory[0x200], 1, available_space,rom); //numero esatto di bytes letti
+  size_t bytes_read = fread(&cpu->memory[0x200], 1, available_space, rom); // numero esatto di bytes letti
+  int read_error = ferror(rom);
 
   // Se c'è ancora almeno un byte da leggere, la ROM supera i 3584 byte disponibili
   int extra_byte = fgetc(rom);
   fclose(rom);
 
-  if (bytes_read==0 || extra_byte!= EOF ){
-    fprintf(stderr, "errore: rom vuota o troppo grande per la memoria ");
+  if (read_error || bytes_read == 0 || extra_byte != EOF) {
+    fprintf(stderr, "Errore: ROM vuota, illeggibile o troppo grande per la memoria\n");
     return -1;
-  } else return 0;
+  }
+  return 0;
 }
 
 // la funzione esegue un ciclo intero della cpu chip8
-// TODO TIMERS: aggiornamento dei ritardi e dei timer dei suoni
-
 void chip8_cycle(chip8 *cpu) {
   //per evitare di leggere fuori dall'array se pc dovesse arrivare all'ultimo byte
   if(!cpu || cpu->pc >= (uint16_t) (sizeof(cpu->memory)-1)){
@@ -129,9 +128,9 @@ void chip8_cycle(chip8 *cpu) {
           cpu->sp--;
           cpu->pc=cpu->stack[cpu->sp];
         }else{
-          fprintf(stderr,"stack underflow");
+          fprintf(stderr, "Stack underflow\n");
         }
-      } else if ((opcode & 0xF000) == 0x0000) { // 0NNN: SYS (chiamata a routine di sistema)
+      } else { // 0NNN: SYS (chiamata a routine di sistema)
         // SYS appartiene alle versioni CHIP-8 originali e non è usato nei CHIP-8 moderni.
         // L'istruzione viene quindi ignorata senza modificare lo stato della CPU.
       }
@@ -241,8 +240,8 @@ void chip8_cycle(chip8 *cpu) {
           break;
         }
 
-        default: 
-          fprintf(stderr,"Opcode ALU sconosciuto"); 
+        default:
+          fprintf(stderr, "Opcode ALU sconosciuto: 0x%04X\n", opcode);
           break; 
       }
       break; 
@@ -330,8 +329,8 @@ void chip8_cycle(chip8 *cpu) {
         }
           break; 
         
-        default: 
-          fprintf(stderr,"opcode tastiera sconosciuto\n"); 
+        default:
+          fprintf(stderr, "Opcode tastiera sconosciuto: 0x%04X\n", opcode);
           break; 
       }
       break; 
@@ -366,12 +365,11 @@ void chip8_cycle(chip8 *cpu) {
             cpu->delay_timer=cpu->V[x]; 
             break;
 
-        case 0x18: // FX18: LD ST, Vx
-            cpu->sound_timer=cpu->V[x]; 
+        case 0x18: // FX18: LD ST, Vx (audio e sound timer omessi per scelta: no-op)
             break;
 
         case 0x1E: // FX1E: ADD I, Vx
-          cpu->I += cpu->V[x]; 
+          cpu->I = (uint16_t)(cpu->I + cpu->V[x]);
           break;
 
         case 0x29: // FX29: LD F, Vx (ogni cifra del fontset vale 5 byte e il Fontset parte da 0x50)
@@ -388,7 +386,7 @@ void chip8_cycle(chip8 *cpu) {
               cpu->memory[cpu->I + 2] = (uint8_t) (val % 10);
             
             }else{
-              fprintf(stderr,"Errore FX33"); 
+              fprintf(stderr, "Errore FX33: indirizzo fuori memoria\n");
             }
             break; 
           }
@@ -422,13 +420,25 @@ void chip8_cycle(chip8 *cpu) {
 
         
         default:
-            fprintf(stderr, "Opcode F sconosciuto\n");
+            fprintf(stderr, "Opcode F sconosciuto: 0x%04X\n", opcode);
             break;
     }
     break;
 
 
     default:
-      fprintf(stderr,"Opcode non ancora implementato: 0x%04X \n",opcode);
+      fprintf(stderr, "Opcode sconosciuto: 0x%04X\n", opcode);
+  }
+}
+
+//Decrementa il delay timer CHIP-8 una volta; il ciclo principale chiama questa funzione a 60 Hz.
+void chip8_tick(chip8 *cpu) {
+  if (!cpu) {
+    return;
+  }
+
+  //Il timer si ferma a zero e non fa wrap-around.
+  if (cpu->delay_timer > 0) {
+    cpu->delay_timer--;
   }
 }

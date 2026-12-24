@@ -22,8 +22,7 @@ typedef struct {
 
   uint8_t sp; // registro nella CPU che fa semplicemente da indice dell'array stack 
 
-  uint8_t delay_timer; // TIMER di ritardo
-  uint8_t sound_timer; //TIMER per i suoni 
+  uint8_t delay_timer; // TIMER di ritardo (60 Hz)
 
   uint8_t display[64 * 32]; // SCHERMO MONOCROMATICO (1=acceso, 0= spento)
 
@@ -52,5 +51,8 @@ int chip8_load_rom(chip8 *cpu, const char *filename);
 
 //esegue un singolo ciclo della cpu
 void chip8_cycle(chip8 *cpu);
+
+//decrementa il delay timer CHIP-8 di un tick (da chiamare a 60 Hz)
+void chip8_tick(chip8 *cpu);
 
 #endif

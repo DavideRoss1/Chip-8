@@ -41,6 +41,9 @@ bool platform_init(Platform *plat, const char *title, int scale){
         -1, //scelta del primo driver disponibile che supporta i flag sotto 
         SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC
     );
+    if (!plat->renderer) { //fallback a renderer software se l'accelerazione hardware non è disponibile
+        plat->renderer = SDL_CreateRenderer(plat->window, -1, SDL_RENDERER_SOFTWARE);
+    }
     if (!plat->renderer) { //check della creazione del render 
         fprintf(stderr, "Errore SDL_CreateRenderer: %s\n", SDL_GetError());
         platform_destroy(plat);
@@ -106,14 +109,52 @@ void platform_render(Platform *plat, const uint8_t *display){
 
 }
 
-bool platform_process_input(void){
+//Associa i tasti fisici alla disposizione CHIP-8: 1 2 3 4 / Q W E R / A S D F / Z X C V.
+static int chip8_key_from_sdl(SDL_Keycode key) {
+    switch (key) {
+        case SDLK_1: return 0x1;
+        case SDLK_2: return 0x2;
+        case SDLK_3: return 0x3;
+        case SDLK_4: return 0xC;
+        case SDLK_q: return 0x4;
+        case SDLK_w: return 0x5;
+        case SDLK_e: return 0x6;
+        case SDLK_r: return 0xD;
+        case SDLK_a: return 0x7;
+        case SDLK_s: return 0x8;
+        case SDLK_d: return 0x9;
+        case SDLK_f: return 0xE;
+        case SDLK_z: return 0xA;
+        case SDLK_x: return 0x0;
+        case SDLK_c: return 0xB;
+        case SDLK_v: return 0xF;
+        default: return -1;
+    }
+}
+
+bool platform_process_input(uint8_t keypad[16]){
+    if (!keypad) {
+        return false;
+    }
+
     SDL_Event event; //contiene l'evento appena estratto dalla coda
     while (SDL_PollEvent(&event)) { //legge un evento alla volta finché la coda non è vuota
         if (event.type == SDL_QUIT) {
             return true; //segnala al ciclo principale la richiesta di chiusura
         }
+        //Evita di lasciare tasti bloccati se la finestra perde il focus mentre sono premuti.
+        if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_FOCUS_LOST) {
+            memset(keypad, 0, 16);
+        }
         if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_ESCAPE) { //controlla prima il tipo di evento, poi il codice del tasto
             return true; //esce anche con Esc
+        }
+        //KEYDOWN imposta il tasto CHIP-8 come premuto; KEYUP lo rilascia.
+        if (event.type == SDL_KEYDOWN || event.type == SDL_KEYUP) {
+            int key = chip8_key_from_sdl(event.key.keysym.sym);
+            if (key >= 0) {
+                keypad[key] = (event.type == SDL_KEYDOWN) ? 1 : 0;
+            }
         }
     }
     return false; //nessuna richiesta di uscita, l'emulatore continua

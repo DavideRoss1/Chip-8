@@ -1,20 +1,34 @@
 # CHIP-8 Emulator
 
-A work-in-progress CHIP-8 emulator written from scratch in C, with a modular architecture that separates the CPU core from the SDL2 platform layer.
+A CHIP-8 emulator written from scratch in C11, with a modular architecture that separates the CPU core from the SDL2 platform layer.
 
-## Screenshot
+## Screenshots
 
-![IBM Logo running in the CHIP-8 emulator](screenshots/ibm_logo.png)
+| **IBM Logo** | **Pong** |
+| :---: | :---: |
+| ![IBM Logo running in the CHIP-8 emulator](screenshots/ibm_logo.png) | ![Pong running in the CHIP-8 emulator](screenshots/pong.png) |
+| Classic test ROM verifying basic display clearing (`00E0`), index loading (`ANNN`), and sprite drawing (`DXYN`). | Two-player Pong (Paul Vervalin, 1990) exercising keypad input (`1`/`Q` and `4`/`R`), `VF` collision detection, fontset score rendering, and 60 Hz timing. |
 
-## Current Status
+| **Space Invaders — Title Screen** | **Space Invaders — Gameplay** |
+| :---: | :---: |
+| ![Space Invaders title screen in the CHIP-8 emulator](screenshots/space_invaders_title.png) | ![Space Invaders gameplay in the CHIP-8 emulator](screenshots/space_invaders_gameplay.png) |
+| Title screen of David Winter's Space Invaders waiting for key input (`W` to start). | Active gameplay testing sprite animation, horizontal movement (`Q`/`E`), shooting (`W`), and collision detection. |
 
-The emulator can initialize the CHIP-8 state, load a ROM, execute the CHIP-8 instruction set listed below (including subroutines with stack bounds checking, conditional skips, arithmetic, bit shifts, and bitwise operations), and render **IBM Logo** in an SDL2 window.
+## Overview
+
+The emulator implements the full 35-opcode CHIP-8 instruction set, 60 Hz delay timer and fixed-timestep execution (~600 Hz CPU clock), SDL2 video rendering, and full 16-key keypad input.
 
 ### Core (`chip8`)
-- 4 KB memory, 16 8-bit registers (`V0`–`VF`), index register (`I`), program counter (`PC`), 16-level stack, stack pointer (`SP`), and `64x32` monochrome display buffer
-- Built-in hexadecimal fontset
-- `chip8_init`, `chip8_load_rom`, and `chip8_cycle`
-- Unit tests in `tests/test_chip8.c` covering initialization and ROM loading (runnable via CTest); opcode verification moving to visual test ROMs
+- 4 KB memory, 16 8-bit registers (`V0`–`VF`), index register (`I`), program counter (`PC`), 16-level stack, stack pointer (`SP`), 60 Hz `delay_timer`, 16-key keypad state, and `64x32` monochrome display buffer
+- Built-in hexadecimal fontset loaded at `0x050`–`0x09F`
+- `chip8_init`, `chip8_load_rom`, `chip8_cycle`, and `chip8_tick`
+- Unit tests in `tests/test_chip8.c` covering initialization, ROM loading, instruction families, memory bounds, and delay timer behavior (runnable via CTest)
+
+### Audio (Intentionally Omitted)
+
+Audio output and the CHIP-8 sound timer are **intentionally not implemented** by design. The goal of this project is to keep the codebase focused and lightweight around the CPU core, graphics, timing, and input without introducing an audio subsystem.
+
+Because CHIP-8 programs cannot read the sound timer back, omitting `sound_timer` from the CPU state does not affect game logic or compatibility. The `FX18` (`LD ST, Vx`) opcode is still decoded and handled as a no-op so ROMs that trigger sound continue to run cleanly without errors.
 
 ### Implemented Opcodes (35 / 35)
 
@@ -49,7 +63,7 @@ The emulator can initialize the CHIP-8 state, load a ROM, execute the CHIP-8 ins
 | `FX07` | Copy the delay timer into `VX` |
 | `FX0A` | Wait until a key is pressed and store the lowest pressed key index in `VX` |
 | `FX15` | Set the delay timer to `VX` |
-| `FX18` | Set the sound timer to `VX` |
+| `FX18` | Recognized as a no-op (audio and sound timer are intentionally omitted) |
 | `FX1E` | Add `VX` to `I` |
 | `FX29` | Set `I` to the font sprite address for the hexadecimal digit `VX & 0x0F` |
 | `FX33` | Store the hundreds, tens, and ones digits of `VX` at `I`, `I+1`, and `I+2` |
@@ -58,13 +72,26 @@ The emulator can initialize the CHIP-8 state, load a ROM, execute the CHIP-8 ins
 
 Memory transfers reject ranges that would extend past the 4 KB address space.
 
-**Runtime limitations** — The CPU handles keypad and timer instructions, but SDL2 does not yet update the CHIP-8 keypad. The timers do not count down yet.
-
 ### Platform Layer (`platform` / SDL2)
-- Resizable window with logical `64x32` resolution, nearest-neighbor scaling, and VSYNC (`platform_init`)
+- Resizable window with logical `64x32` resolution, nearest-neighbor scaling, VSYNC, and software renderer fallback (`platform_init`)
 - `ARGB8888` streaming texture rendering from the monochrome display buffer (`platform_render`)
-- Event polling with clean exit on window close or `Esc` (`platform_process_input`)
+- Fixed 60 Hz pacing loop executing 10 CPU cycles and 1 delay timer tick per step (~600 Hz CPU clock), independent of monitor refresh rate
+- Event polling with CHIP-8 keypad press/release handling, focus-loss key reset, and clean exit on window close or `Esc` (`platform_process_input`)
 - Safe resource teardown (`platform_destroy`)
+
+### Controls
+
+The SDL2 platform maps the left side of a QWERTY keyboard to the 16-key CHIP-8 keypad:
+
+```text
+CHIP-8 Keypad       Keyboard Mapping
+1 2 3 C             1 2 3 4
+4 5 6 D             Q W E R
+7 8 9 E             A S D F
+A 0 B F             Z X C V
+```
+
+Press `Esc` or close the window to quit.
 
 ## Project Structure
 
@@ -80,9 +107,14 @@ chip_8/
 ├── tests/
 │   └── test_chip8.c
 ├── roms/
-│   └── IBM Logo.ch8
+│   ├── IBM Logo.ch8
+│   ├── pong.ch8
+│   └── space_invaders.ch8
 ├── screenshots/
-│   └── ibm_logo.png
+│   ├── ibm_logo.png
+│   ├── pong.png
+│   ├── space_invaders_gameplay.png
+│   └── space_invaders_title.png
 ├── CMakeLists.txt
 ├── Makefile
 ├── LICENSE
@@ -103,16 +135,24 @@ cmake -S . -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 cmake --build build
 ```
 
+Or using `make`:
+
+```bash
+make
+make test
+```
+
 Run from the repository root (defaults to `roms/IBM Logo.ch8`):
 
 ```bash
 ./build/chip8
 ```
 
-You can also pass a ROM path as a command-line argument:
+You can pass any ROM path as a command-line argument:
 
 ```bash
-./build/chip8 "roms/IBM Logo.ch8"
+./build/chip8 roms/pong.ch8
+./build/chip8 roms/space_invaders.ch8
 ```
 
 ### Run Unit Tests
@@ -130,8 +170,6 @@ clang -std=c11 -Wall -Wextra -Wpedantic -Iinclude \
   -o chip8
 ./chip8
 ```
-
-Press `Esc` or close the window to quit.
 
 ## License
 
